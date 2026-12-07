@@ -17,6 +17,7 @@
 #include "hud/panel_chrome.h"
 #include "hud/panel_layout.h"
 #include "hud/drone_overlay.h"
+#include "hud/team_overlay.h"
 #include "hud/radar_overlay.h"
 #include "hud/spot_overlay.h"
 #include "nav/geo_frame.h"
@@ -64,6 +65,7 @@ class HudSession {
       router_.attachSpots(spotter_.get(), services_.spots.get(), services_.tak.get());
     }
     ctx_.apps = &apps_;
+    if (services_.tak) ctx_.team = &services_.tak->team();
     if (services_.drone && services_.spots) {
       drone_ = std::make_unique<DroneSpotter>(*services_.drone, *services_.spots);
       ctx_.drone = drone_.get();
@@ -181,6 +183,11 @@ class HudSession {
       }
       return;
     }
+    // A acknowledges a target handed to us, before its usual swap.
+    if (in.confirm && services_.tak && services_.tak->team().pendingIncoming()) {
+      HUD_INFO("team: %s", services_.tak->acknowledge(std::time(nullptr)).c_str());
+      return;
+    }
     if (in.confirm) apps_.swap(safety_.moving());
     if (in.back) apps_.closeTop();
     if (HudApp* focused = apps_.main() ? apps_.main() : apps_.pip()) {
@@ -210,6 +217,7 @@ class HudSession {
       const ImVec2 size = ImGui::GetIO().DisplaySize;
       canvas_.draw(dl, size, c);
       drawRadarInView(dl, size, c, frameAnchor_, kFrameSpec.widthMeters, kFrameSpec.heightMeters);
+      drawTeamInView(dl, size, c, frameAnchor_, kFrameSpec.widthMeters, kFrameSpec.heightMeters);
       drawDroneInView(dl, size, c, frameAnchor_, kFrameSpec.widthMeters, kFrameSpec.heightMeters);
       drawSpotsInView(dl, size, c, frameAnchor_, kFrameSpec.widthMeters, kFrameSpec.heightMeters);
       selector_.draw(dl, size, apps_, c);

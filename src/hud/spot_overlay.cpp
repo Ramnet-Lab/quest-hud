@@ -33,9 +33,9 @@ void labelBelow(ImDrawList& dl, ImFont* font, ImVec2 at, ImU32 col, const std::s
   dl.AddText(font, px, p, col, s.c_str());
 }
 
-// Marker in view, or an arrow on the edge pointing toward it. `edges`
-// collects edge label positions so labels of nearby arrows stack.
-void drawMarker(ImDrawList& dl, ImVec2 canvas, const HudContext& ctx, const QuadHit& h, Affiliation a,
+}  // namespace
+
+void drawWorldMarker(ImDrawList& dl, ImVec2 canvas, const HudContext& ctx, const QuadHit& h, Affiliation a,
                 bool filled, const std::string& text, std::vector<ImVec2>& edges) {
   const ImU32 col = affiliationColour(a);
   const bool inside = h.front && h.x > kEdge && h.x < canvas.x - kEdge && h.y > kEdge && h.y < canvas.y - kEdge;
@@ -71,7 +71,6 @@ void drawMarker(ImDrawList& dl, ImVec2 canvas, const HudContext& ctx, const Quad
   labelBelow(dl, ctx.fonts.body, at, col, text);
 }
 
-}  // namespace
 
 void drawSpotsInView(ImDrawList& dl, ImVec2 canvas, const HudContext& ctx, const Pose& quad, float widthM,
                      float heightM) {
@@ -85,7 +84,7 @@ void drawSpotsInView(ImDrawList& dl, ImVec2 canvas, const HudContext& ctx, const
       if (s.isLine()) continue;
       const double d = distanceMetres(geo.origin(), s.pos);
       if (d > kMaxShown) continue;
-      drawMarker(dl, canvas, ctx, hitFor(geo.directionTo(s.pos)), s.affiliation, true,
+      drawWorldMarker(dl, canvas, ctx, hitFor(geo.directionTo(s.pos)), s.affiliation, true,
                  s.label + " " + shortDistance(d), edges);
     }
   }
@@ -107,7 +106,7 @@ void drawSpotsInView(ImDrawList& dl, ImVec2 canvas, const HudContext& ctx, const
     const bool shown = top.front && bot.front && top.x > kEdge && top.x < canvas.x - kEdge && top.y > kEdge &&
                        bot.y < canvas.y - kEdge;
     if (!shown) {  // off view: an edge arrow toward the pending target instead
-      drawMarker(dl, canvas, ctx, hitFor(geo.directionTo(at)), a, false, "? " + shortDistance(p->range), edges);
+      drawWorldMarker(dl, canvas, ctx, hitFor(geo.directionTo(at)), a, false, "? " + shortDistance(p->range), edges);
     } else {
       const ImU32 col = p->autoRanged ? IM_COL32(255, 220, 80, 245) : affiliationColour(a);
       const float hpx = std::abs(bot.y - top.y);

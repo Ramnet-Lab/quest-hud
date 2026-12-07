@@ -1,16 +1,18 @@
 #include "tak/tak_mesh.h"
 
-#include <algorithm>
-
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cerrno>
+#include <cstdio>
 #include <cstring>
+#include <strings.h>
 
 #include "core/log.h"
+#include "nav/mgrs.h"
 
 namespace hud {
 
@@ -73,6 +75,7 @@ void TakMesh::stop() {
 }
 
 void TakMesh::update(const GeoFix& fix, const HeadingFix& heading, std::time_t now) {
+  team_.tick(now);
   if (!running()) {
     store_.takeOutgoing();
     return;
@@ -130,11 +133,101 @@ void TakMesh::receive(std::string_view datagram) {
   const auto ev = cot::decode(datagram);
   if (!ev || isOwn(ev->uid)) return;
   ++received_;
+  if (ev->chat) {
+    if (ev->linkUid == config_.self.uid) return;  // our own chat, echoed
+    const bool forUs = ev->chat->toUid == config_.self.uid || ev->chat->toUid == cot::kAllChat ||
+                       ev->chat->room == cot::kAllChat;
+    if (!forUs) return;
+    if (!ev->chat->ackUid.empty()) team_.postAck(ev->chat->ackUid);
+    ChatMessage m;
+    m.from = ev->chat->sender.empty() ? ev->callsign : ev->chat->sender;
+    m.to = ev->chat->toUid == cot::kAllChat ? cot::kAllChat : config_.self.callsign;
+    m.text = ev->chat->text;
+    m.time = ev->time;
+    team_.post(std::move(m));
+    return;
+  }
   if (!ev->deleteUid.empty()) {
     store_.postDelete(ev->deleteUid);
+  } else if (cot::isTeammate(*ev)) {
+    Teammate t;
+    t.uid = ev->uid;
+    t.callsign = ev->callsign.empty() ? ev->uid : ev->callsign;
+    t.group = ev->group;
+    t.role = ev->role;
+    t.pos = ev->pos;
+    t.course = ev->course;
+    t.speed = ev->speed.value_or(0);
+    t.time = ev->time;
+    t.stale = ev->stale;
+    team_.post(std::move(t));
   } else if (auto spot = cot::toSpot(*ev)) {
+    const bool toUs = std::any_of(ev->dests.begin(), ev->dests.end(), [&](const std::string& d) {
+      return strcasecmp(d.c_str(), config_.self.callsign.c_str()) == 0;
+    });
+    if (toUs) {
+      Handoff h;
+      h.spotUid = spot->uid;
+      h.label = spot->label;
+      h.peerUid = ev->linkUid;
+      h.peerCallsign = ev->linkCallsign.empty() ? ev->callsign : ev->linkCallsign;
+      h.time = ev->time;
+      team_.post(std::move(h));
+    }
     store_.post(std::move(*spot));
   }
+}
+
+std::string TakMesh::nextMessageId() {
+  return config_.self.uid + "-" + std::to_string(++messageCount_) + "-" + std::to_string(std::time(nullptr));
+}
+
+std::string TakMesh::handoff(const Spot& spot, const std::string& who, std::time_t now) {
+  if (!running()) return "error: TAK is off (tak on)";
+  const Teammate* t = team_.find(who);
+  if (!t) return "error: no teammate " + who + " (team lists them)";
+  if (spot.isLine()) return "error: a bearing line cannot be handed off";
+  send(cot::encodeSpot(spot, config_.self, now, config_.spotStaleSeconds, {t->callsign}));
+  char line[200];
+  std::snprintf(line, sizeof line, "HANDOFF %s %s at %s, from %s", spot.label.c_str(), affiliationName(spot.affiliation),
+                toMgrs(spot.pos).c_str(), config_.self.callsign.c_str());
+  send(cot::encodeChat(config_.self, t->uid, t->callsign, line, now, nextMessageId()));
+  Handoff h;
+  h.spotUid = spot.uid;
+  h.label = spot.label;
+  h.peerUid = t->uid;
+  h.peerCallsign = t->callsign;
+  h.time = now;
+  team_.addOutgoing(std::move(h));
+  team_.addOutgoing(ChatMessage{config_.self.callsign, t->callsign, line, now, true});
+  return std::string("handed ") + spot.label + " to " + t->callsign + ", waiting for ACK";
+}
+
+std::string TakMesh::acknowledge(std::time_t now) {
+  const Handoff* h = team_.pendingIncoming();
+  if (!h) return "error: no handoff waiting";
+  const std::string spotUid = h->spotUid, label = h->label, peer = h->peerCallsign, peerUid = h->peerUid;
+  team_.markAcked(spotUid, true);
+  if (!running()) return "ACK " + label + " (TAK is off: not sent)";
+  const std::string line = "ACK " + label + " from " + config_.self.callsign;
+  send(cot::encodeChat(config_.self, peerUid.empty() ? cot::kAllChat : peerUid, peerUid.empty() ? cot::kAllChat : peer,
+                       line, now, nextMessageId(), spotUid));
+  team_.addOutgoing(ChatMessage{config_.self.callsign, peer, line, now, true});
+  return "acknowledged " + label + " to " + peer;
+}
+
+std::string TakMesh::chat(const std::string& to, const std::string& text, std::time_t now) {
+  if (!running()) return "error: TAK is off (tak on)";
+  std::string uid = cot::kAllChat, callsign = cot::kAllChat;
+  if (strcasecmp(to.c_str(), "all") != 0) {
+    const Teammate* t = team_.find(to);
+    if (!t) return "error: no teammate " + to;
+    uid = t->uid;
+    callsign = t->callsign;
+  }
+  send(cot::encodeChat(config_.self, uid, callsign, text, now, nextMessageId()));
+  team_.addOutgoing(ChatMessage{config_.self.callsign, callsign, text, now, true});
+  return "sent to " + callsign;
 }
 
 }  // namespace hud

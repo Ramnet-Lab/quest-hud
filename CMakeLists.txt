@@ -40,6 +40,8 @@ add_library(hud_core STATIC
   src/spot/spot_commands.cpp
   src/tak/cot.cpp
   src/tak/tak_mesh.cpp
+  src/tak/team.cpp
+  src/tak/team_commands.cpp
   src/radar/radar_frame.cpp
   src/vision/gray_image.cpp
   src/vision/target_extent.cpp
@@ -75,6 +77,7 @@ add_library(hud_ui STATIC
   src/hud/spot_overlay.cpp
   src/hud/radar_overlay.cpp
   src/hud/drone_overlay.cpp
+  src/hud/team_overlay.cpp
 )
 target_link_libraries(hud_ui PUBLIC hud_core imgui)
 target_compile_options(hud_ui PRIVATE -Wall -Wextra)
@@ -92,6 +95,7 @@ add_library(hud_modules OBJECT
   src/apps/spots_app.cpp
   src/apps/radar_app.cpp
   src/apps/drone_app.cpp
+  src/apps/team_app.cpp
   src/apps/vision_app.cpp
   src/apps/assistant_app.cpp
   src/apps/notes_app.cpp
@@ -154,6 +158,7 @@ if(HUD_BUILD_TESTS)
     tests/test_radar.cpp
     tests/test_stadia.cpp
     tests/test_drone.cpp
+    tests/test_team.cpp
   )
   target_link_libraries(hud_tests PRIVATE hud_ui doctest::doctest)
   target_include_directories(hud_tests SYSTEM PRIVATE ${stb_SOURCE_DIR})

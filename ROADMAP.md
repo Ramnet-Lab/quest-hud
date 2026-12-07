@@ -60,17 +60,21 @@ and roughly ordered by priority within each group. Status as of 2026-12-07.
 
        Merge by distance and time, combine the error estimates, and keep
        where each report came from.
-3. [ ] **Teammates as friendly units.** Received own-position reports
+3. [x] **Teammates as friendly units.** Received own-position reports
        (`a-f-G-U-C`) currently become generic spots. Draw them as
        friendly-unit markers with heading and a stale state, and give them a
        roster panel.
-4. [ ] **Target handoff.**
+4. [x] **Target handoff.**
        - Send a spot to one named teammate.
        - Their HUD highlights it in view with an arrow until they acknowledge.
        - Use CoT with a link to the recipient plus a GeoChat-style acknowledgement.
 5. [ ] **TAK shapes and routes in view, world-locked.** Routes, boundaries,
        objectives and range rings, including those behind walls and terrain.
-6. [ ] **GeoChat:** send and receive, read aloud later by Jarvis.
+6. [x] **GeoChat:** send and receive (`team chat`). Reading it aloud waits for Jarvis.
+   - [ ] ATAK's direct "send to contact" goes to the contact's own address,
+         which the HUD does not yet advertise or listen on (TCP 4242). Mesh
+         handoffs between HUDs, and ones routed through a TAK Server, work.
+6a. [ ] **Radio over IP (ROIP):** push-to-talk voice through the headset microphone.
 7. [ ] **TAK Server over TLS** (streaming, port 8089, client certificates)
        and data packages. Encrypted mesh option.
 8. [ ] **Persistence and after-action recording.**

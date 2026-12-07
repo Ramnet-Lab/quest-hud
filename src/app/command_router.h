@@ -34,6 +34,7 @@ class DroneSpotter;
 //   nav <verb> ...               position source command (north, calibrate, sources)
 //   spot ... | tak ...           spotting and TAK mesh, see spot/spot_commands.h
 //   radar ...                    radar view, see radar/radar_commands.h
+//   team ...                     teammates, handoff, chat, see tak/team_commands.h
 //   drone ...                    drone link and spotting, see drone/drone_commands.h
 class CommandRouter {
  public:

@@ -1,5 +1,7 @@
 #include "app/command_router.h"
 
+#include <optional>
+
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -10,6 +12,7 @@
 #include "nav/navigator.h"
 #include "nav/position_source.h"
 #include "drone/drone_commands.h"
+#include "tak/team_commands.h"
 #include "radar/radar_commands.h"
 #include "spot/spotter.h"
 #include "spot/spot_commands.h"
@@ -103,6 +106,12 @@ std::string CommandRouter::execute(const Command& c) {
   if (c.verb == "radar") {
     if (!radar_ || !radarSource_) return "error: radar not available";
     return radarCommand(c, *radar_, *radarSource_);
+  }
+  if (c.verb == "team") {
+    if (!tak_ || !spots_) return "error: TAK not available";
+    std::optional<LatLon> here;
+    if (position_ && position_->fix().valid) here = LatLon{position_->fix().latitude, position_->fix().longitude};
+    return teamCommand(c, *tak_, *spots_, here ? &*here : nullptr);
   }
   if (c.verb == "tak") {
     if (!tak_) return "error: TAK not available";

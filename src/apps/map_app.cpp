@@ -4,6 +4,7 @@
 // map snaps back to following the position once the stick is left alone.
 #include <algorithm>
 #include <cmath>
+#include <ctime>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -22,6 +23,7 @@
 #include "nav/tile_store.h"
 #include "nav/web_mercator.h"
 #include "spot/spot_store.h"
+#include "tak/team.h"
 #include "spot/spotter.h"
 
 namespace hud {
@@ -118,6 +120,7 @@ class MapApp final : public HudApp {
     }
     if (ctx.nav) drawRoute(dl, *ctx.nav);
     drawSpots(dl, ctx);
+    drawTeam(dl, ctx);
     drawDrone(dl, ctx);
     drawMarker(dl);
     drawOverlay(dl, ctx);
@@ -253,6 +256,24 @@ class MapApp final : public HudApp {
                  affiliationColour(ctx.spotter->affiliation), 4);
     }
     drawSpotSymbol(dl, z, 44, ctx.spotter->affiliation, false);
+  }
+
+  // Teammates: friendly unit symbol, a course line when moving, callsign.
+  void drawTeam(ImDrawList& dl, const HudContext& ctx) {
+    if (!ctx.team) return;
+    const std::time_t now = std::time(nullptr);
+    for (const Teammate& m : ctx.team->members()) {
+      const bool stale = m.stale > 0 && now > m.stale;
+      const ImU32 col = stale ? IM_COL32(150, 150, 150, 200) : affiliationColour(Affiliation::Friend);
+      const ImVec2 at = geoToScreen(m.pos);
+      if (m.course && m.speed > 0.3) {
+        const double b = degToRad(static_cast<float>(*m.course));
+        const ImVec2 to = geoToScreen(mercator::offsetMetres(m.pos, 60 * std::sin(b), 60 * std::cos(b)));
+        dl.AddLine(at, to, col, 4);
+      }
+      drawSpotSymbol(dl, at, 40, Affiliation::Friend, !stale);
+      dl.AddText(ctx.fonts.body, 28, {at.x + 28, at.y - 14}, col, m.callsign.c_str());
+    }
   }
 
   // The drone: its camera footprint on the ground, a line to where the

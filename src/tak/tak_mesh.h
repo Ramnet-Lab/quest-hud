@@ -9,6 +9,7 @@
 #include "nav/position_source.h"
 #include "spot/spot_store.h"
 #include "tak/cot.h"
+#include "tak/team.h"
 
 namespace hud {
 
@@ -44,6 +45,17 @@ class TakMesh {
   // Frame thread: reports the user's drone at the position report rate.
   void updateDrone(const DroneTelemetry& drone, std::time_t now);
 
+  // Team picture built from what others send.
+  const Team& team() const { return team_; }
+
+  // Hands a spot to one teammate: the spot goes out addressed to them, with
+  // a chat line ATAK users see. Returns a reply for the user.
+  std::string handoff(const Spot& spot, const std::string& teammate, std::time_t now);
+  // Acknowledges the newest incoming handoff. Returns a reply.
+  std::string acknowledge(std::time_t now);
+  // Chat to one teammate by callsign, or to everyone ("all").
+  std::string chat(const std::string& to, const std::string& text, std::time_t now);
+
   // One received datagram (public for tests).
   void receive(std::string_view datagram);
 
@@ -58,8 +70,12 @@ class TakMesh {
   void announceAll(std::time_t now);
   bool isOwn(const std::string& uid) const;
 
+  std::string nextMessageId();
+
   Config config_;
   SpotStore& store_;
+  Team team_;
+  int messageCount_ = 0;
   int sendSocket_ = -1, recvSocket_ = -1;
   std::thread thread_;
   std::atomic<bool> stop_{false};

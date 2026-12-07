@@ -13,6 +13,7 @@
 #include "nav/navigator.h"
 #include "nav/position_source.h"
 #include "spot/spot_store.h"
+#include "tak/team.h"
 #include "spot/spotter.h"
 
 namespace hud {
@@ -56,6 +57,17 @@ class CompassWidget final : public HudWidget {
         if (s.isLine() || distanceMetres(here, s.pos) > kSpotRange) continue;
         if (const auto x = tape.xFor(static_cast<float>(bearingDeg(here, s.pos)), heading.trueDeg)) {
           drawSpotSymbol(dl, {o.x + *x, o.y + 14}, 22, s.affiliation);
+        }
+      }
+    }
+
+    // Teammates: a small friendly symbol on the tape at their bearing.
+    if (ctx.team && ctx.spotter && ctx.spotter->geo() && ctx.spotter->geo()->valid()) {
+      const LatLon here = ctx.spotter->geo()->origin();
+      for (const Teammate& m : ctx.team->members()) {
+        if (distanceMetres(here, m.pos) > kSpotRange) continue;
+        if (const auto x = tape.xFor(static_cast<float>(bearingDeg(here, m.pos)), heading.trueDeg)) {
+          drawSpotSymbol(dl, {o.x + *x, o.y + 14}, 20, Affiliation::Friend);
         }
       }
     }
