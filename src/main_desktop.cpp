@@ -15,6 +15,7 @@
 #include "app/hud_application.h"
 #include "core/log.h"
 #include "drone/drone_link.h"
+#include "radio/radio.h"
 #include "nav/fused_source.h"
 #include "nav/google_tiles.h"
 #include "nav/manual_source.h"
@@ -131,6 +132,22 @@ int main() {
   services.radar = std::make_unique<hud::RadarSource>(std::atoi(env("HUD_RADAR_PORT", "47810")));
   // Drone bridge (tools/dji_sim.py, or the DJI bridge app on the controller's phone).
   services.drone = std::make_unique<hud::DroneLink>(std::atoi(env("HUD_DRONE_PORT", "47820")));
+  // Radio: HUD_RADIO_TONE=1 transmits a test tone instead of the microphone
+  // (no microphone permission needed); HUD_RADIO_AUDIO=0 opens no audio device.
+  hud::Radio::Options radio;
+  radio.audio = std::string(env("HUD_RADIO_AUDIO", "1")) != "0";
+  radio.tone = std::string(env("HUD_RADIO_TONE", "0")) == "1";
+  services.radio = std::make_unique<hud::Radio>(radio);
+  if (const char* host = std::getenv("HUD_MUMBLE_HOST"); host && *host) {
+    hud::MumbleClient::Config cfg;
+    cfg.host = host;
+    cfg.port = std::atoi(env("HUD_MUMBLE_PORT", "64738"));
+    cfg.username = env("HUD_CALLSIGN", "JARVIS");
+    cfg.channel = env("HUD_MUMBLE_CHANNEL", "");
+    cfg.password = env("HUD_MUMBLE_PASSWORD", "");
+    cfg.fingerprint = env("HUD_MUMBLE_FINGERPRINT", "");
+    services.radio->connect(cfg);
+  }
   services.commands = std::make_shared<hud::CommandQueue>();
   services.assetDir = HUD_ASSET_DIR;
   startConsole(services.commands);

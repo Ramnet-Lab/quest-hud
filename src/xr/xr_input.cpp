@@ -19,6 +19,7 @@ XrInput::XrInput(XrInstance instance, XrSession session, bool handInteraction)
   confirm_ = createAction("confirm", XR_ACTION_TYPE_BOOLEAN_INPUT);
   back_ = createAction("back", XR_ACTION_TYPE_BOOLEAN_INPUT);
   hide_ = createAction("hide", XR_ACTION_TYPE_BOOLEAN_INPUT);
+  talk_ = createAction("talk", XR_ACTION_TYPE_BOOLEAN_INPUT);
   left_ = path("/user/hand/left");
   right_ = path("/user/hand/right");
   stick_ = createAction("stick", XR_ACTION_TYPE_VECTOR2F_INPUT, true);
@@ -46,6 +47,7 @@ XrInput::XrInput(XrInstance instance, XrSession session, bool handInteraction)
            {confirm_, "/user/hand/right/input/a/click"},
            {back_, "/user/hand/right/input/b/click"},
            {hide_, "/user/hand/left/input/x/click"},
+           {talk_, "/user/hand/left/input/trigger/value"},
            {stick_, "/user/hand/left/input/thumbstick"},
            {stick_, "/user/hand/right/input/thumbstick"},
            {aim_, "/user/hand/right/input/aim/pose"}});
@@ -122,6 +124,14 @@ bool XrInput::pressed(XrAction action) const {
   return s.isActive && s.changedSinceLastSync && s.currentState;
 }
 
+bool XrInput::held(XrAction action) const {
+  XrActionStateGetInfo get{XR_TYPE_ACTION_STATE_GET_INFO};
+  get.action = action;
+  XrActionStateBoolean s{XR_TYPE_ACTION_STATE_BOOLEAN};
+  if (XR_FAILED(xrGetActionStateBoolean(session_, &get, &s))) return false;
+  return s.isActive && s.currentState;
+}
+
 InputEvents XrInput::poll() {
   XrActiveActionSet active{set_, XR_NULL_PATH};
   XrActionsSyncInfo sync{XR_TYPE_ACTIONS_SYNC_INFO};
@@ -136,6 +146,7 @@ InputEvents XrInput::poll() {
   e.confirm = pressed(confirm_);
   e.back = pressed(back_);
   e.hide = pressed(hide_);
+  e.talk = held(talk_);
 
   readStick(left_, e.leftX, e.leftY);
   readStick(right_, e.rightX, e.rightY);

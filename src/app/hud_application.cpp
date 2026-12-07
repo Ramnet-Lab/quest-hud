@@ -66,6 +66,10 @@ class HudSession {
     }
     ctx_.apps = &apps_;
     if (services_.tak) ctx_.team = &services_.tak->team();
+    if (services_.radio) {
+      ctx_.radio = services_.radio.get();
+      router_.attachRadio(services_.radio.get());
+    }
     if (services_.drone && services_.spots) {
       drone_ = std::make_unique<DroneSpotter>(*services_.drone, *services_.spots);
       ctx_.drone = drone_.get();
@@ -160,6 +164,8 @@ class HudSession {
   }
 
   void handleInput(const InputEvents& in) {
+    // Push-to-talk works everywhere, even with the HUD hidden.
+    if (services_.radio) services_.radio->setButton(in.talk);
     if (in.hide) safety_.toggleHidden();
     if (safety_.hidden()) return;
     if (in.menu) selector_.toggle();

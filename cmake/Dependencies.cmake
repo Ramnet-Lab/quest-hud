@@ -36,9 +36,32 @@ FetchContent_Declare(json
 FetchContent_Declare(pugixml
   URL https://github.com/zeux/pugixml/releases/download/v1.14/pugixml-1.14.tar.gz)
 
-FetchContent_MakeAvailable(openxr imgui doctest stb json pugixml)
+# Opus voice codec for the radio (Mumble).
+set(OPUS_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(OPUS_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+set(OPUS_INSTALL_CMAKE_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(opus
+  GIT_REPOSITORY https://github.com/xiph/opus.git
+  GIT_TAG v1.5.2
+  GIT_SHALLOW TRUE)
+
+# miniaudio: microphone and speakers (CoreAudio on macOS, AAudio on Android). Header-only.
+FetchContent_Declare(miniaudio
+  GIT_REPOSITORY https://github.com/mackron/miniaudio.git
+  GIT_TAG 0.11.21
+  GIT_SHALLOW TRUE
+  SOURCE_SUBDIR none)
+
+FetchContent_MakeAvailable(openxr imgui doctest stb json pugixml opus miniaudio)
 
 find_package(CURL REQUIRED)
+
+# TLS for the Mumble connection. Homebrew's OpenSSL on macOS.
+if(APPLE AND NOT OPENSSL_ROOT_DIR AND EXISTS /opt/homebrew/opt/openssl@3)
+  set(OPENSSL_ROOT_DIR /opt/homebrew/opt/openssl@3)
+endif()
+find_package(OpenSSL REQUIRED)
 
 add_library(imgui STATIC
   ${imgui_SOURCE_DIR}/imgui.cpp

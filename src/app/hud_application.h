@@ -11,6 +11,7 @@
 #include "nav/tile_store.h"
 #include "platform/system_status.h"
 #include "radar/radar_source.h"
+#include "radio/radio.h"
 #include "spot/spot_store.h"
 #include "tak/tak_mesh.h"
 #include "vision/camera_source.h"
@@ -27,6 +28,7 @@ struct PlatformServices {
   std::unique_ptr<RadarSource> radar;      // optional: mmWave radar frames from the Pi bridge
   std::unique_ptr<CameraSource> camera;    // optional: camera frames for auto ranging
   std::unique_ptr<DroneLink> drone;      // optional: drone bridge (DJI app) telemetry and video
+  std::unique_ptr<Radio> radio;          // optional: Mumble push-to-talk voice
   std::unique_ptr<TakMesh> tak;            // optional: TAK mesh (needs spots), off until "tak on"
   std::shared_ptr<CommandQueue> commands;  // text commands from outside the frame loop
   std::string assetDir;

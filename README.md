@@ -70,6 +70,13 @@ Environment variables for the desktop build:
 | `HUD_CALLSIGN` | `JARVIS` | TAK callsign |
 | `HUD_RADAR_PORT` | `47810` | UDP port for radar frames |
 | `HUD_DRONE_PORT` | `47820` | UDP port for drone telemetry and video |
+| `HUD_MUMBLE_HOST` | unset (radio off) | Mumble server to join at start; username is `HUD_CALLSIGN` |
+| `HUD_MUMBLE_PORT` | `64738` | Mumble server port |
+| `HUD_MUMBLE_CHANNEL` | server default | channel to join |
+| `HUD_MUMBLE_PASSWORD` | unset | server password |
+| `HUD_MUMBLE_FINGERPRINT` | unset (accept and warn) | SHA-256 of the server certificate to pin |
+| `HUD_RADIO_AUDIO` | `1` | `0` runs the radio without speakers or microphone |
+| `HUD_RADIO_TONE` | `0` | `1` transmits a 600 Hz test tone instead of the microphone |
 | `HUD_CAMERA_IMAGE` | unset | image file standing in for the passthrough camera |
 | `HUD_CAMERA_HFOV` | `80` | its horizontal field of view, degrees |
 
@@ -187,6 +194,24 @@ install apps; use an RC-N1 (the phone-holder controller the Mini 3 supports) wit
 `cd bridge/dji && ./gradlew assembleDebug`. Connect the phone and the Quest
 to the same Wi-Fi or the phone's hotspot and enter the Quest's IP in the app.
 
+### Radio (Mumble)
+
+Push-to-talk voice over IP through a Mumble server (Murmur), so the HUD
+talks to the Mumble desktop and phone apps and to radio gateways that
+bridge Mumble to RF (RoIP boxes, AllStar, a Raspberry Pi with a radio).
+Voice is Opus at 48 kHz, tunnelled inside the TLS control connection.
+Hold the left trigger to talk.
+
+    docker run -d --name hud-mumble -p 64738:64738 -p 64738:64738/udp mumblevoip/mumble-server
+    radio connect 127.0.0.1 [port] [channel]
+    radio join <channel> | ptt on|off | text <msg> | status | users | disconnect
+
+The bottom-right widget shows TX while you transmit and RX with who is
+talking; the RADIO app lists channels and users. `build/mumble_probe <host>
+[port] [name] [tone-seconds]` is a second client for testing without
+another person. The server certificate is accepted and its fingerprint
+logged unless `HUD_MUMBLE_FINGERPRINT` pins it.
+
 ## Safety rules
 
 While walking (head speed over 0.5 m/s), an app in the main view moves to
@@ -222,6 +247,7 @@ Modules read the world only through `HudContext` and never touch the engine.
 | `src/vision` | camera frames, target edge detection for stadiametric ranging | core |
 | `src/radar` | radar frame protocol, UDP source, world placement and own-motion removal | core, nlohmann/json |
 | `src/drone` | drone bridge protocol, UDP link, camera-to-ground projection, drone spotting | core, spot |
+| `src/radio` | Mumble client (TLS, protobuf), Opus voice, audio device, push-to-talk | OpenSSL, opus, miniaudio |
 | `src/tak` | Cursor-on-Target codec, TAK mesh (UDP multicast) | spot, pugixml |
 | `src/net` | HTTPS GET (libcurl) | curl |
 | `src/hud`, `src/apps` | widgets, apps, selector, app host | core, ImGui |

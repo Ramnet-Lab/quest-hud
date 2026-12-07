@@ -17,6 +17,7 @@ class Spotter;
 class RadarScene;
 class DroneSpotter;
 class Team;
+class Radio;
 class TextureSource;
 class TileStore;
 
@@ -53,6 +54,7 @@ struct HudContext {
   Navigator* nav = nullptr;           // routing and guidance; null when not set up
   const SpotStore* spots = nullptr;   // own and TAK spots; null when not set up
   const Spotter* spotter = nullptr;
+  const Radio* radio = nullptr;         // Mumble push-to-talk radio; null when not set up
   const Team* team = nullptr;           // teammates, chat, handoffs from TAK; null when not set up
   const DroneSpotter* drone = nullptr;  // drone link and its crosshair; null when not set up
   const RadarScene* radar = nullptr;  // radar returns in the world; null when not set up   // pending spot and the frame's geo reference

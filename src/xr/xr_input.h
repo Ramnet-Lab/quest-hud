@@ -34,10 +34,12 @@ class XrInput {
   XrAction createAction(const char* name, XrActionType type, bool perHand = false);
   void readStick(XrPath hand, float& x, float& y) const;
   bool pressed(XrAction action) const;
+  bool held(XrAction action) const;
 
   XrInstance instance_;
   XrSession session_;
   XrActionSet set_ = XR_NULL_HANDLE;
+  XrAction talk_ = XR_NULL_HANDLE;
   XrAction menu_ = XR_NULL_HANDLE, select_ = XR_NULL_HANDLE, confirm_ = XR_NULL_HANDLE,
            back_ = XR_NULL_HANDLE, hide_ = XR_NULL_HANDLE, stick_ = XR_NULL_HANDLE, aim_ = XR_NULL_HANDLE;
   XrSpace aimSpace_ = XR_NULL_HANDLE;

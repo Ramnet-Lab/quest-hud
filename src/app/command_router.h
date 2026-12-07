@@ -17,6 +17,7 @@ class TakMesh;
 class RadarScene;
 class RadarSource;
 class DroneSpotter;
+class Radio;
 
 // Executes text commands against the HUD. This is the single control
 // surface shared by the desktop console, scripted tests and Jarvis tools.
@@ -35,6 +36,7 @@ class DroneSpotter;
 //   spot ... | tak ...           spotting and TAK mesh, see spot/spot_commands.h
 //   radar ...                    radar view, see radar/radar_commands.h
 //   team ...                     teammates, handoff, chat, see tak/team_commands.h
+//   radio ...                    Mumble push-to-talk voice, see radio/radio_commands.h
 //   drone ...                    drone link and spotting, see drone/drone_commands.h
 class CommandRouter {
  public:
@@ -55,6 +57,7 @@ class CommandRouter {
     drone_ = drone;
     droneAffiliationFrom_ = spotter;
   }
+  void attachRadio(Radio* radio) { radio_ = radio; }
   void attachSpots(Spotter* spotter, SpotStore* store, TakMesh* tak) {
     spotter_ = spotter;
     spots_ = store;
@@ -79,6 +82,7 @@ class CommandRouter {
   RadarScene* radar_ = nullptr;
   const RadarSource* radarSource_ = nullptr;
   DroneSpotter* drone_ = nullptr;
+  Radio* radio_ = nullptr;
   const Spotter* droneAffiliationFrom_ = nullptr;
 };
 

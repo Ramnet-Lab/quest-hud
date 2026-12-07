@@ -61,6 +61,22 @@ target_include_directories(hud_core SYSTEM PRIVATE ${stb_SOURCE_DIR})
 target_link_libraries(hud_core PUBLIC nlohmann_json::nlohmann_json pugixml::pugixml)
 target_compile_options(hud_core PRIVATE -Wall -Wextra)
 
+# --- hud_radio: Mumble voice (TLS, Opus, audio devices).
+add_library(hud_radio STATIC
+  src/radio/protobuf_wire.cpp
+  src/radio/mumble_protocol.cpp
+  src/radio/mumble_client.cpp
+  src/radio/radio.cpp
+  src/radio/radio_commands.cpp
+)
+add_library(hud_miniaudio STATIC src/radio/miniaudio_impl.cpp)
+target_include_directories(hud_miniaudio SYSTEM PUBLIC ${miniaudio_SOURCE_DIR})
+if(APPLE)
+  target_link_libraries(hud_miniaudio PUBLIC "-framework CoreFoundation" "-framework CoreAudio" "-framework AudioToolbox")
+endif()
+target_link_libraries(hud_radio PUBLIC hud_core PRIVATE opus OpenSSL::SSL OpenSSL::Crypto hud_miniaudio)
+target_compile_options(hud_radio PRIVATE -Wall -Wextra)
+
 # --- hud_net: HTTPS via libcurl, kept apart so pure logic never needs it.
 add_library(hud_net STATIC src/net/http.cpp)
 target_link_libraries(hud_net PUBLIC hud_core CURL::libcurl)
@@ -79,7 +95,7 @@ add_library(hud_ui STATIC
   src/hud/drone_overlay.cpp
   src/hud/team_overlay.cpp
 )
-target_link_libraries(hud_ui PUBLIC hud_core imgui)
+target_link_libraries(hud_ui PUBLIC hud_core hud_radio imgui)
 target_compile_options(hud_ui PRIVATE -Wall -Wextra)
 
 # --- hud_modules: self-registering widgets and apps. OBJECT library so the
@@ -91,11 +107,13 @@ add_library(hud_modules OBJECT
   src/hud/widgets/clock_widget.cpp
   src/hud/widgets/status_widget.cpp
   src/hud/widgets/guidance_widget.cpp
+  src/hud/widgets/radio_widget.cpp
   src/apps/map_app.cpp
   src/apps/spots_app.cpp
   src/apps/radar_app.cpp
   src/apps/drone_app.cpp
   src/apps/team_app.cpp
+  src/apps/radio_app.cpp
   src/apps/vision_app.cpp
   src/apps/assistant_app.cpp
   src/apps/notes_app.cpp
@@ -132,6 +150,10 @@ target_compile_definitions(quest_hud_desktop PRIVATE
 file(COPY ${imgui_SOURCE_DIR}/misc/fonts/Cousine-Regular.ttf
      DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/assets)
 
+# Test peer for the radio: a second Mumble user that can send a tone.
+add_executable(mumble_probe tools/mumble_probe.cpp)
+target_link_libraries(mumble_probe PRIVATE hud_radio)
+
 if(HUD_BUILD_TESTS)
   enable_testing()
   add_executable(hud_tests
@@ -159,6 +181,7 @@ if(HUD_BUILD_TESTS)
     tests/test_stadia.cpp
     tests/test_drone.cpp
     tests/test_team.cpp
+    tests/test_radio.cpp
   )
   target_link_libraries(hud_tests PRIVATE hud_ui doctest::doctest)
   target_include_directories(hud_tests SYSTEM PRIVATE ${stb_SOURCE_DIR})

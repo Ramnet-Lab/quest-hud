@@ -74,7 +74,12 @@ and roughly ordered by priority within each group. Status as of 2026-12-07.
    - [ ] ATAK's direct "send to contact" goes to the contact's own address,
          which the HUD does not yet advertise or listen on (TCP 4242). Mesh
          handoffs between HUDs, and ones routed through a TAK Server, work.
-6a. [ ] **Radio over IP (ROIP):** push-to-talk voice through the headset microphone.
+6a. [x] **Radio over IP (ROIP):** push-to-talk voice through the headset
+       microphone over Mumble (`radio connect`). Tested HUD to client both ways
+       on a local server.
+   - [ ] Quest audio and microphone permission (Android build).
+   - [ ] Gateway to a real radio net (Mumble RoIP bridge, AllStar).
+   - [ ] Per-channel squelch tones and radio-style audio filter.
 7. [ ] **TAK Server over TLS** (streaming, port 8089, client certificates)
        and data packages. Encrypted mesh option.
 8. [ ] **Persistence and after-action recording.**

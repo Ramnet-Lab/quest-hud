@@ -12,6 +12,8 @@
 #include "nav/navigator.h"
 #include "nav/position_source.h"
 #include "drone/drone_commands.h"
+#include "radio/radio_commands.h"
+#include "tak/tak_mesh.h"
 #include "tak/team_commands.h"
 #include "radar/radar_commands.h"
 #include "spot/spotter.h"
@@ -106,6 +108,10 @@ std::string CommandRouter::execute(const Command& c) {
   if (c.verb == "radar") {
     if (!radar_ || !radarSource_) return "error: radar not available";
     return radarCommand(c, *radar_, *radarSource_);
+  }
+  if (c.verb == "radio") {
+    if (!radio_) return "error: radio not available";
+    return radioCommand(c, *radio_, tak_ ? tak_->config().self.callsign : std::string("HUD"));
   }
   if (c.verb == "team") {
     if (!tak_ || !spots_) return "error: TAK not available";
